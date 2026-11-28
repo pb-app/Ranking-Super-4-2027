@@ -948,6 +948,7 @@
                     <button id="btnGerenciarRankings" class="btn btn-outline hidden" style="height: 48px; padding: 0 15px;">⚙ Gerenciar</button>
                     <button id="btnUnificarRanking" class="btn btn-outline hidden" style="height: 48px; padding: 0 15px;" title="Juntar jogadores repetidos">🧹 Duplicados</button>
                     <button id="btnBackupJson" class="btn btn-outline hidden" style="height: 48px; padding: 0 15px;" title="Baixar uma cópia de segurança de todos os dados">💾 Backup</button>
+                    <button id="btnImportarBackup" class="btn btn-outline hidden" style="height: 48px; padding: 0 15px;" title="Carregar um arquivo de backup neste ambiente de teste">📥 Importar backup</button><input type="file" id="arquivoImportarBackup" accept=".json,application/json" style="display:none;">
                     <button id="btnZerarRanking" class="btn hidden" style="height: 48px; padding: 0 15px; background: #fef2f2 !important; color: #ef4444 !important; border: 1px solid #fecaca !important; box-shadow: none;">⚠️ Zerar</button>
                 </div>
             </div>
@@ -1098,7 +1099,7 @@
     </div>
     <!-- Versão Clicável para Atualizar -->
 <div id="appVersionBadge" onclick="verificarAtualizacaoApp()" style="position: fixed; bottom: 12px; right: 12px; background: rgba(31, 41, 55, 0.85); backdrop-filter: blur(4px); color: #9ca3af; padding: 5px 12px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; z-index: 1000; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.1);" title="Toque para verificar atualizações">
-    t1-2027 🔄
+    t2-2027 🔄
 </div>
     </footer>
 
@@ -1409,7 +1410,7 @@
     <script nomodule>document.addEventListener('DOMContentLoaded', function(){ var d=document.createElement('div'); d.style.cssText='position:fixed;left:0;right:0;top:0;background:#7f1d1d;color:#fff;font:16px sans-serif;padding:14px;z-index:99999'; d.innerHTML='⚠️ Este navegador é antigo demais para o aplicativo completo. Para usar na TV, abra o Telão: <a href="telao-tv.html" style="color:#fde68a;font-weight:bold">telao-tv.html</a><br><small>'+navigator.userAgent+'</small>'; document.body.appendChild(d); });</script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, collection, addDoc as _addDoc, onSnapshot, query, orderBy, limit, serverTimestamp, doc, updateDoc as _updateDoc, getDocs, setDoc as _setDoc, getDoc, deleteDoc as _deleteDoc, collectionGroup, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc as _addDoc, onSnapshot, query, orderBy, limit, serverTimestamp, doc, updateDoc as _updateDoc, getDocs, setDoc as _setDoc, getDoc, deleteDoc as _deleteDoc, collectionGroup, increment, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
         import { getDatabase, ref, onValue, onDisconnect, set } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
 
@@ -1606,6 +1607,41 @@
         };
         document.getElementById('btnBackupJson').addEventListener('click', () => window.baixarBackupJson());
 
+        // 2027 (teste): importa um arquivo gerado pelo botão Backup para dentro do projeto de TESTE. Recusa rodar em outro projeto.
+        window.importarBackupJson = async function (arquivo) {
+            if (!isLogged || !arquivo) return;
+            if (firebaseConfig.projectId !== 'confra-play-2027') { window.toast('Importar backup só funciona no ambiente de teste 2027.', 'erro'); return; }
+            const btn = document.getElementById('btnImportarBackup'), txt = btn.textContent;
+            let dados;
+            try { dados = JSON.parse(await arquivo.text()); } catch (e) { window.toast('Esse arquivo não é um JSON válido.', 'erro'); return; }
+            if (!dados || dados.app !== 'Confra & Play' || !dados.colecoes) { window.toast('Esse arquivo não parece um backup do Confra & Play.', 'erro'); return; }
+            const itens = []; Object.values(dados.colecoes).forEach(l => (l || []).forEach(x => { if (x && x.caminho && x.dados) itens.push(x); }));
+            const resumo = Object.entries(dados.colecoes).map(([k, v]) => `${k}: ${(v || []).length}`).join(' · ');
+            const ok = await window.dialogo({ titulo: '📥 Importar backup', msg: `Arquivo gerado em ${dados.geradoEm ? new Date(dados.geradoEm).toLocaleString('pt-BR') : '?'} (${dados.versao || '?'}).\n${resumo}\nTotal: ${itens.length} documentos. Documentos com o mesmo caminho serão sobrescritos neste ambiente de TESTE (o app oficial não é afetado).`, ok: 'Importar' });
+            if (!ok) return;
+            btn.disabled = true;
+            const volta = (v) => {
+                if (v === null || typeof v !== 'object') return v;
+                if (Array.isArray(v)) return v.map(volta);
+                if (typeof v.__timestamp === 'string') return Timestamp.fromDate(new Date(v.__timestamp));
+                const o = {}; for (const k of Object.keys(v)) o[k] = volta(v[k]); return o;
+            };
+            try {
+                let feitos = 0, lote = writeBatch(db), n = 0, bytes = 0;
+                const enviar = async () => { if (!n) return; await lote.commit(); feitos += n; lote = writeBatch(db); n = 0; bytes = 0; btn.textContent = `⏳ ${feitos}/${itens.length}`; };
+                for (const it of itens) {
+                    const tam = JSON.stringify(it.dados).length;
+                    if (n >= 200 || (n && bytes + tam > 6000000)) await enviar();
+                    lote.set(doc(db, ...it.caminho.split('/')), volta(it.dados)); n++; bytes += tam;
+                }
+                await enviar();
+                window.toast(`Backup importado: ${feitos} documentos. Recarregue a página para ver tudo.`, 'ok');
+            } catch (e) { console.log(e); window.toast('Falha ao importar: ' + (e && e.message ? e.message : e), 'erro'); }
+            btn.textContent = txt; btn.disabled = false;
+        };
+        document.getElementById('btnImportarBackup').addEventListener('click', () => document.getElementById('arquivoImportarBackup').click());
+        document.getElementById('arquivoImportarBackup').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) window.importarBackupJson(f); });
+
 
         // 3) Histórico compacto dos jogos (medalhas e H2H): 1 a 3 documentos em vez de ler todos os jogos
         const HIST_LOTE = 1500;
@@ -1657,7 +1693,7 @@
             } catch (e) { console.log("Não foi possível atualizar o resumo do histórico:", e); window.h2hJogosCache = null; }
         }
 
-        const APP_VERSION = "t1-2027";
+        const APP_VERSION = "t2-2027";
         let isLogged = false;
         let torneioAbertoId = null; 
         let torneioAbertoData = null; 
@@ -1745,7 +1781,7 @@
             const colsAcao = document.querySelectorAll('.col-acao-admin');
             const btnsZerar = document.getElementById('btnZerarRanking');
             const btnGerenciar = document.getElementById('btnGerenciarRankings');
-            const btnUnif = document.getElementById('btnUnificarRanking'); const btnBk = document.getElementById('btnBackupJson');
+            const btnUnif = document.getElementById('btnUnificarRanking'); const btnBk = document.getElementById('btnBackupJson'); const btnImp = document.getElementById('btnImportarBackup');
             const btnMostrar = document.getElementById('btnMostrarInscritos');
 
             if (isLogged) {
@@ -1758,18 +1794,18 @@
                 if(!document.getElementById('ranking-section').classList.contains('hidden')){
                     btnsZerar.classList.remove('hidden');
                     btnGerenciar.classList.remove('hidden');
-                    btnUnif.classList.remove('hidden'); btnBk.classList.remove('hidden');
+                    btnUnif.classList.remove('hidden'); btnBk.classList.remove('hidden'); btnImp.classList.remove('hidden');
                 } else {
                     btnsZerar.classList.add('hidden');
                     btnGerenciar.classList.add('hidden');
-                    btnUnif.classList.add('hidden'); btnBk.classList.add('hidden');
+                    btnUnif.classList.add('hidden'); btnBk.classList.add('hidden'); btnImp.classList.add('hidden');
                 }
             } else {
                 btnLogin.classList.remove('hidden'); userMenu.classList.add('hidden'); createSection.style.display = 'none';
                 colsAcao.forEach(col => col.classList.add('hidden'));
                 btnsZerar.classList.add('hidden');
                 btnGerenciar.classList.add('hidden');
-                btnUnif.classList.add('hidden'); btnBk.classList.add('hidden');
+                btnUnif.classList.add('hidden'); btnBk.classList.add('hidden'); btnImp.classList.add('hidden');
                 
                 // Atualiza o botão de visualização dos inscritos (se ele existir na tela)
                 if (btnMostrar) { btnMostrar.textContent = "👥 Ver Lista de Inscritos"; }
