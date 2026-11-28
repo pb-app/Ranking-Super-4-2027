@@ -1143,7 +1143,7 @@
     </div>
     <!-- Versão Clicável para Atualizar -->
 <div id="appVersionBadge" onclick="verificarAtualizacaoApp()" style="position: fixed; bottom: 12px; right: 12px; background: rgba(31, 41, 55, 0.85); backdrop-filter: blur(4px); color: #9ca3af; padding: 5px 12px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; z-index: 1000; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.1);" title="Toque para verificar atualizações">
-    t5-2027 🔄
+    t6-2027 🔄
 </div>
     </footer>
 
@@ -1737,7 +1737,7 @@
             } catch (e) { console.log("Não foi possível atualizar o resumo do histórico:", e); window.h2hJogosCache = null; }
         }
 
-        const APP_VERSION = "t5-2027";
+        const APP_VERSION = "t6-2027";
         let isLogged = false; // true = ORGANIZADOR (existe admins/{uid}); conta de atleta fica com isLogged=false
         let usuarioAuth = null, perfilAtleta = null;
         let torneioAbertoId = null; 
@@ -4087,7 +4087,7 @@ let tB_display = tB_data.includes('&')
         });
         mc('mcRemoverFoto').addEventListener('click', () => { mc('mcFoto').value = ''; mc('mcFotoMudou').value = '1'; mcPreview(); });
         mc('mcSalvar').addEventListener('click', async () => {
-            const nome = mc('mcNome').value.trim().replace(/\s+/g, ' '), apelido = mc('mcApelido').value.trim();
+            const nome = (vinculoAtleta && vinculoAtleta.status === 'aprovado' ? vinculoAtleta.rankingNome : mc('mcNome').value.trim().replace(/\s+/g, ' ')), apelido = mc('mcApelido').value.trim();
             if (nome.length < 2) { window.toast('Informe seu nome.', 'erro'); return; }
             const d = { nome: nome, apelido: apelido, foto: mc('mcFoto').value, atualizadoEm: Date.now(), criadoEm: (perfilAtleta && perfilAtleta.criadoEm) || Date.now() };
             mc('mcSalvar').disabled = true;
@@ -4134,6 +4134,7 @@ let tB_display = tB_data.includes('&')
             else if (v.status === 'aprovado') h = `<p style="margin:0;">✅ Vinculado ao jogador <strong>${esc(v.rankingNome)}</strong>.</p>`;
             else h = '<p style="margin:0 0 8px;">❌ Pedido recusado. Fale com o organizador ou tente de novo.</p><button type="button" class="btn btn-outline" id="mcBtnVinc" style="font-size:.85rem; padding:6px 12px;">Tentar de novo</button>';
             el.innerHTML = h; const b = el.querySelector('#mcBtnVinc'); if (b) b.onclick = abrirPickerVinculo;
+            const ap = v && v.status === 'aprovado'; if (ap) { mc('mcNome').value = v.rankingNome; mcPreview(); } mc('mcNome').readOnly = !!ap; mc('mcNome').title = ap ? 'O nome vem do ranking. Para corrigir, fale com o organizador.' : ''; mc('mcNome').style.opacity = ap ? '.7' : '';
         }
         const _abrirMinhaConta = window.abrirMinhaConta;
         window.abrirMinhaConta = function () {
@@ -4214,6 +4215,7 @@ let tB_display = tB_data.includes('&')
                         nome = nomes.find(n => chaveNomeJogador(n) === chaveNomeJogador(nome)) || nome;
                         if (vincs.some(x => x.uid !== uid && x.status === 'aprovado' && chaveNomeJogador(x.rankingNome) === chaveNomeJogador(nome))) { window.toast('Esse nome já está vinculado a outra conta.', 'erro'); bt.disabled = false; return; }
                         await updateDoc(doc(db, 'vinculos', uid), { status: 'aprovado', rankingNome: nome, decididoEm: Date.now() });
+                        try { await _setDoc(doc(db, 'atletas', uid), { nome: nome, atualizadoEm: Date.now() }, { merge: true }); } catch (e3) { console.log('nome do perfil:', e3); }
                         const nf = await copiarFotoParaRanking(nome, (atletas[uid] || {}).foto); window.toast('Vínculo aprovado' + (nf ? ' e foto copiada para o ranking.' : '.'), 'ok');
                     } else if (bt.dataset.ac === 'recusar') { await updateDoc(doc(db, 'vinculos', uid), { status: 'recusado', decididoEm: Date.now() }); window.toast('Pedido recusado.', 'ok'); }
                     else if (bt.dataset.ac === 'desvincular') { if (!(await window.dialogo({ titulo: 'Desfazer vínculo?', msg: 'A conta deixa de estar ligada ao jogador do ranking e perde a inscrição online.', ok: 'Desfazer', perigo: true }))) { bt.disabled = false; return; } await deleteDoc(doc(db, 'vinculos', uid)); }
