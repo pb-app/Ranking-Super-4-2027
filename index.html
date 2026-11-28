@@ -1143,7 +1143,7 @@
     </div>
     <!-- Versão Clicável para Atualizar -->
 <div id="appVersionBadge" onclick="verificarAtualizacaoApp()" style="position: fixed; bottom: 12px; right: 12px; background: rgba(31, 41, 55, 0.85); backdrop-filter: blur(4px); color: #9ca3af; padding: 5px 12px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; z-index: 1000; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.1);" title="Toque para verificar atualizações">
-    t6-2027 🔄
+    t7-2027 🔄
 </div>
     </footer>
 
@@ -1737,7 +1737,7 @@
             } catch (e) { console.log("Não foi possível atualizar o resumo do histórico:", e); window.h2hJogosCache = null; }
         }
 
-        const APP_VERSION = "t6-2027";
+        const APP_VERSION = "t7-2027";
         let isLogged = false; // true = ORGANIZADOR (existe admins/{uid}); conta de atleta fica com isLogged=false
         let usuarioAuth = null, perfilAtleta = null;
         let torneioAbertoId = null; 
@@ -4131,11 +4131,50 @@ let tB_display = tB_data.includes('&')
             const el = mc('mcVinculo'), v = vinculoAtleta; let h;
             if (!v) h = '<p style="margin:0 0 8px;">Você ainda não está ligado a um jogador do ranking.</p><button type="button" class="btn btn-outline" id="mcBtnVinc" style="font-size:.85rem; padding:6px 12px;">🔗 Sou jogador do ranking</button>';
             else if (v.status === 'pendente') h = `<p style="margin:0 0 8px;">⏳ Aguardando aprovação do organizador para o nome <strong>${esc(v.rankingNome)}</strong>.</p><button type="button" class="btn btn-outline" id="mcBtnVinc" style="font-size:.85rem; padding:6px 12px;">Alterar pedido</button>`;
-            else if (v.status === 'aprovado') h = `<p style="margin:0;">✅ Vinculado ao jogador <strong>${esc(v.rankingNome)}</strong>.</p>`;
+            else if (v.status === 'aprovado') h = `<p style="margin:0 0 8px;">✅ Vinculado ao jogador <strong>${esc(v.rankingNome)}</strong>.</p><button type="button" class="btn" id="mcBtnDesemp" style="font-size:.85rem; padding:6px 12px;">📊 Meu desempenho</button>`;
             else h = '<p style="margin:0 0 8px;">❌ Pedido recusado. Fale com o organizador ou tente de novo.</p><button type="button" class="btn btn-outline" id="mcBtnVinc" style="font-size:.85rem; padding:6px 12px;">Tentar de novo</button>';
             el.innerHTML = h; const b = el.querySelector('#mcBtnVinc'); if (b) b.onclick = abrirPickerVinculo;
+            const bd = el.querySelector('#mcBtnDesemp'); if (bd) bd.onclick = () => window.abrirMeuDesempenho();
             const ap = v && v.status === 'aprovado'; if (ap) { mc('mcNome').value = v.rankingNome; mcPreview(); } mc('mcNome').readOnly = !!ap; mc('mcNome').title = ap ? 'O nome vem do ranking. Para corrigir, fale com o organizador.' : ''; mc('mcNome').style.opacity = ap ? '.7' : '';
         }
+
+        // ===== Fase 3.1: área "Meu desempenho" do atleta vinculado =====
+        window.abrirMeuDesempenho = async function () {
+            const v = vinculoAtleta; if (!usuarioAuth || !v || v.status !== 'aprovado') return;
+            const fundo = document.createElement('div'); fundo.className = 'dlg-fundo';
+            fundo.innerHTML = '<div class="dlg" style="max-width:520px; width:94%; max-height:calc(100dvh - 24px); overflow-y:auto; text-align:left;"><h4>📊 Meu desempenho</h4><div id="mdCorpo" style="font-size:.9rem;">Carregando…</div><div class="dlg-acoes"><button type="button" class="btn btn-outline" id="mdFechar">Fechar</button></div></div>';
+            document.body.appendChild(fundo);
+            const tirarEsc = fecharComEsc(fundo, () => fim()), fim = () => { tirarEsc(); fundo.remove(); };
+            fundo.querySelector('#mdFechar').onclick = fim;
+            const corpo = fundo.querySelector('#mdCorpo'), k = chaveNomeJogador(v.rankingNome);
+            try {
+                await window.nomesRankingTodos();
+                const cats = Object.keys(window._rankingPorCat || {}), achados = [];
+                for (const c of cats) {
+                    const lista = window._rankingPorCat[c], eu = lista.find(j => chaveNomeJogador(j.nome) === k);
+                    if (eu) achados.push({ cat: c, eu, lista, pos: 1 + lista.filter(j => (j.pontos || 0) > (eu.pontos || 0)).length });
+                }
+                if (!achados.length) { corpo.innerHTML = `<p>Você (<strong>${esc(v.rankingNome)}</strong>) ainda não tem pontos em nenhum ranking. Assim que participar de um torneio encerrado, seus números aparecem aqui.</p>`; return; }
+                corpo.innerHTML = achados.map((a, i) => {
+                    const e = a.eu, jg = e.jogos || 0, vit = e.vitorias || 0, aprov = jg > 0 ? Math.round(vit / jg * 100) : 0;
+                    const cx = (n, t) => `<div style="background:var(--bg-light, #f1f5f9); border-radius:10px; padding:8px 4px; text-align:center;"><div style="font-size:1.2rem; font-weight:800;">${n}</div><div style="font-size:.68rem; color:var(--gray);">${t}</div></div>`;
+                    return `<div class="md-cat" data-i="${i}" style="${i ? 'border-top:1px solid var(--border); margin-top:12px; padding-top:12px;' : ''}">
+                        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">${window.avatarHTML(e.nome, e.foto, 48, a.pos)}<div><div style="font-weight:700;">${esc(a.cat)}</div><div style="color:var(--gray);">${a.pos}º lugar de ${a.lista.length} atletas</div></div></div>
+                        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px;">${cx(e.pontos || 0, 'PONTOS')}${cx(e.torneios || 0, 'TORNEIOS')}${cx(e.titulos || 0, 'TÍTULOS')}${cx(vit, 'VITÓRIAS')}${cx(Math.max(jg - vit, 0), 'DERROTAS')}${cx(aprov + '%', 'APROVEIT.')}</div>
+                        <div class="md-forma" style="margin-bottom:10px;"></div>
+                        <button type="button" class="btn btn-outline md-completo" style="font-size:.85rem; padding:6px 12px;">🏅 Medalhas e confrontos diretos</button></div>`;
+                }).join('');
+                corpo.querySelectorAll('.md-cat').forEach(box => {
+                    const a = achados[+box.dataset.i], e = a.eu;
+                    renderizarFormaRecente(box.querySelector('.md-forma'), e.historicoPontos || [], e.historicoTorneios || null);
+                    box.querySelector('.md-completo').onclick = () => {
+                        window.rankingJogadoresCache = {}; a.lista.forEach(j => { window.rankingJogadoresCache[j.nome] = j; });
+                        fim(); mc('modalMinhaConta').classList.add('hidden'); window.perfilNav = null;
+                        window.abrirPerfilJogador(e.nome, e.pontos || 0, e.torneios || 0, e.titulos || 0, e.vitorias || 0, e.jogos || 0, e.historicoPontos || [], e.historicoTorneios || null);
+                    };
+                });
+            } catch (err) { console.log(err); corpo.innerHTML = '<p>Não consegui carregar seus números agora. Tente de novo em instantes.</p>'; }
+        };
         const _abrirMinhaConta = window.abrirMinhaConta;
         window.abrirMinhaConta = function () {
             _abrirMinhaConta(); if (!usuarioAuth) return;
