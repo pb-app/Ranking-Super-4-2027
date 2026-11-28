@@ -4,20 +4,22 @@ service cloud.firestore {
 
     function logado() { return request.auth != null; }
 
-    // Organizador = existe um documento admins/{uid} (criado pelo console do Firebase ou por outro organizador).
+    // Organizador = existe admins/{uid} (criado pelo console do Firebase ou por outro organizador).
     function organizador() {
       return logado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Leitura pública (ranking, campeonatos, perfil público dos atletas).
-    // Escrita: só organizador, exceto as exceções abaixo.
-    match /{document=**} {
-      allow read: if true;
+    function camp(cid) { return get(/databases/$(database)/documents/campeonatos/$(cid)).data; }
+
+    // ---------- Contas ----------
+    match /admins/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || organizador());
       allow write: if organizador();
     }
 
-    // Atleta edita somente o PRÓPRIO perfil, e só estes campos.
+    // Perfil público do atleta: ele edita só o próprio, e só estes campos.
     match /atletas/{uid} {
+      allow read: if true;
       allow create, update: if logado() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['nome', 'apelido', 'foto', 'criadoEm', 'atualizadoEm'])
         && request.resource.data.nome is string
@@ -26,6 +28,87 @@ service cloud.firestore {
             || (request.resource.data.apelido is string && request.resource.data.apelido.size() <= 30))
         && (!('foto' in request.resource.data)
             || (request.resource.data.foto is string && request.resource.data.foto.size() <= 60000));
+      allow write: if organizador();
+    }
+
+    // Dados privados (telefone): só o dono e o organizador leem.
+    match /atletasPrivado/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || organizador());
+      allow create, update: if logado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['telefone', 'atualizadoEm'])
+        && request.resource.data.telefone is string && request.resource.data.telefone.size() <= 20;
+      allow write: if organizador();
+    }
+
+    // Pedido de vínculo entre a conta do atleta e o jogador do ranking (o organizador aprova).
+    match /vinculos/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || organizador());
+      allow create: if logado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'nomeConta', 'rankingNome', 'status', 'criadoEm'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.nomeConta is string && request.resource.data.nomeConta.size() <= 60
+        && request.resource.data.rankingNome is string
+        && request.resource.data.rankingNome.size() >= 2 && request.resource.data.rankingNome.size() <= 60;
+      allow update: if logado() && request.auth.uid == uid
+        && resource.data.status != 'aprovado'
+        && request.resource.data.keys().hasOnly(['uid', 'nomeConta', 'rankingNome', 'status', 'criadoEm'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.nomeConta is string && request.resource.data.nomeConta.size() <= 60
+        && request.resource.data.rankingNome is string
+        && request.resource.data.rankingNome.size() >= 2 && request.resource.data.rankingNome.size() <= 60;
+      allow write: if organizador();
+    }
+
+    // ---------- Campeonatos ----------
+    match /campeonatos/{cid} {
+      allow read: if true;
+      allow write: if organizador();
+
+      match /inscritos/{id} {
+        allow read: if true;
+        allow write: if organizador();
+      }
+      match /jogos/{id} {
+        allow read: if true;
+        allow write: if organizador();
+      }
+
+      // Solicitação de inscrição feita pelo próprio atleta (fica pendente até o organizador confirmar).
+      match /solicitacoes/{uid} {
+        allow read: if organizador() || (logado() && request.auth.uid == uid);
+        allow create: if logado() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'nome', 'status', 'criadoEm'])
+          && request.resource.data.uid == uid
+          && request.resource.data.status == 'pendente'
+          && request.resource.data.nome is string
+          && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 60
+          && camp(cid).get('inscricoesAbertas', false) == true
+          && (camp(cid).get('inscricoesPrazo', 0) == 0 || request.time.toMillis() < camp(cid).get('inscricoesPrazo', 0))
+          && get(/databases/$(database)/documents/vinculos/$(uid)).data.status == 'aprovado'
+          && get(/databases/$(database)/documents/vinculos/$(uid)).data.rankingNome == request.resource.data.nome;
+        allow delete: if logado() && request.auth.uid == uid;
+        allow write: if organizador();
+      }
+    }
+
+    // ---------- Ranking e sistema ----------
+    match /categoriasRanking/{id} {
+      allow read: if true;
+      allow write: if organizador();
+    }
+    match /rankings/{r} {
+      allow read: if true;
+      allow write: if organizador();
+      match /jogadores/{j} {
+        allow read: if true;
+        allow write: if organizador();
+      }
+    }
+    match /sistema/{d} {
+      allow read: if true;
+      allow write: if organizador();
     }
 
     // Visitante só pode somar +1 no contador de visitas.
@@ -35,5 +118,10 @@ service cloud.firestore {
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['total'])
                     && request.resource.data.total == resource.data.total + 1;
     }
+
+    // Consultas em grupo (histórico, medalhas, H2H e backup)
+    match /{path=**}/jogos/{id} { allow read: if true; }
+    match /{path=**}/inscritos/{id} { allow read: if true; }
+    match /{path=**}/jogadores/{id} { allow read: if true; }
   }
 }

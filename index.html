@@ -837,6 +837,8 @@
             </div>
             <div class="form-group" style="margin-bottom: 1rem;"><label>Nome</label><input type="text" id="mcNome" class="form-control" maxlength="60" placeholder="Nome completo" autocomplete="name"></div>
             <div class="form-group" style="margin-bottom: 1rem;"><label>Apelido (opcional)</label><input type="text" id="mcApelido" class="form-control" maxlength="30" placeholder="Como te chamam"></div>
+            <div class="form-group" style="margin-bottom: 1rem;"><label>WhatsApp (opcional, só o organizador vê)</label><input type="tel" id="mcTelefone" class="form-control" maxlength="20" placeholder="(19) 99999-9999" autocomplete="tel"></div>
+            <div class="form-group" style="margin-bottom: 1rem; background: #f9fafb; padding: 12px; border-radius: 8px; border: 1px solid var(--border);"><label>Jogador do ranking</label><div id="mcVinculo" style="font-size: .9rem; color: var(--dark);"></div></div>
             <div class="form-group" style="margin-bottom: 1rem;"><label>E-mail</label><div id="mcEmail" style="color: var(--gray); font-size: .95rem; word-break: break-all;"></div></div>
             <details style="margin-bottom: 1.2rem; color: var(--gray); font-size: .8rem;"><summary style="cursor: pointer;">Código da conta (UID)</summary>
                 <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center;"><code id="mcUid" style="word-break: break-all; flex: 1;"></code><button type="button" id="mcCopiarUid" class="btn btn-outline" style="padding: 4px 10px; font-size: .75rem;">Copiar</button></div>
@@ -866,6 +868,7 @@
                 </div>
                 <div id="user-menu" class="hidden" style="display: flex; align-items: center; gap: 8px;">
                     <span style="color: var(--gray); font-weight: 500; font-size: 0.85rem;">Organizador</span>
+                    <button id="btnAtletasAdm" class="btn btn-outline" title="Atletas e vínculos" style="padding: 0.5rem 0.7rem; font-size: 0.85rem; position: relative;">👥 Atletas<span id="atletasPendBadge" class="hidden" style="background:#ef4444;color:#fff;border-radius:999px;font-size:.68rem;font-weight:800;padding:1px 6px;margin-left:5px;">0</span></button>
                     <button id="btnMinhaContaAdm" class="btn btn-outline" title="Minha conta" style="padding: 0.5rem 0.7rem; font-size: 0.85rem;">👤</button>
                     <button id="btnNewTournament" class="btn" style="padding: 0.5rem 0.8rem; font-size: 0.85rem; background: var(--dark);">+ Torneio</button>
                     <button id="btnLogout" class="btn btn-outline" style="padding: 0.5rem 0.8rem; font-size: 0.85rem;">Sair</button>
@@ -1051,6 +1054,8 @@
                         <span id="contadorInscritos" style="background: var(--primary-glow); color: var(--primary); font-size: 0.9rem; padding: 2px 10px; border-radius: 12px; margin-left: 10px; font-weight: 700;">0</span>
                     </h3>
 
+                    <div id="areaInscOnline" style="margin-bottom: 14px;"></div>
+
                     <button id="btnVoltarChaves" class="btn btn-outline hidden" style="margin-bottom: 20px; width: 100%; border-color: var(--primary); color: var(--primary) !important;">🎾 Voltar para as Chaves</button>
                     
                     <div class="form-group" id="area-add-inscritos" style="background: #f9fafb; padding: 15px; border-radius: 8px; border: 1px dashed var(--border);">
@@ -1138,7 +1143,7 @@
     </div>
     <!-- Versão Clicável para Atualizar -->
 <div id="appVersionBadge" onclick="verificarAtualizacaoApp()" style="position: fixed; bottom: 12px; right: 12px; background: rgba(31, 41, 55, 0.85); backdrop-filter: blur(4px); color: #9ca3af; padding: 5px 12px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; z-index: 1000; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.1);" title="Toque para verificar atualizações">
-    t4-2027 🔄
+    t6-2027 🔄
 </div>
     </footer>
 
@@ -1449,7 +1454,7 @@
     <script nomodule>document.addEventListener('DOMContentLoaded', function(){ var d=document.createElement('div'); d.style.cssText='position:fixed;left:0;right:0;top:0;background:#7f1d1d;color:#fff;font:16px sans-serif;padding:14px;z-index:99999'; d.innerHTML='⚠️ Este navegador é antigo demais para o aplicativo completo. Para usar na TV, abra o Telão: <a href="telao-tv.html" style="color:#fde68a;font-weight:bold">telao-tv.html</a><br><small>'+navigator.userAgent+'</small>'; document.body.appendChild(d); });</script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, collection, addDoc as _addDoc, onSnapshot, query, orderBy, limit, serverTimestamp, doc, updateDoc as _updateDoc, getDocs, setDoc as _setDoc, getDoc, deleteDoc as _deleteDoc, collectionGroup, increment, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc as _addDoc, onSnapshot, query, orderBy, limit, serverTimestamp, doc, updateDoc as _updateDoc, getDocs, setDoc as _setDoc, getDoc, deleteDoc as _deleteDoc, collectionGroup, increment, writeBatch, Timestamp, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
         import { getDatabase, ref, onValue, onDisconnect, set } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
 
@@ -1732,7 +1737,7 @@
             } catch (e) { console.log("Não foi possível atualizar o resumo do histórico:", e); window.h2hJogosCache = null; }
         }
 
-        const APP_VERSION = "t4-2027";
+        const APP_VERSION = "t6-2027";
         let isLogged = false; // true = ORGANIZADOR (existe admins/{uid}); conta de atleta fica com isLogged=false
         let usuarioAuth = null, perfilAtleta = null;
         let torneioAbertoId = null; 
@@ -2013,6 +2018,7 @@ if (camp.ranking) {
 }
             
             carregarInscritos(id);
+            if (window.ativarInscOnline) window.ativarInscOnline(id);
             carregarSugestoesJogadores(camp.ranking);
 
             if (isLogged) {
@@ -2085,7 +2091,7 @@ if (camp.ranking) {
             
             const qInscritos = query(collection(db, "campeonatos", torneioId, "inscritos"), orderBy("dataCriacao", "asc"));
             inscritosUnsubscribe = onSnapshot(qInscritos, (snapshot) => {
-                listaUI.innerHTML = ''; inscritosAtuais = []; 
+                listaUI.innerHTML = ''; inscritosAtuais = []; setTimeout(() => { if (window.renderInscOnline) window.renderInscOnline(); }, 0);
                 
                 contadorUI.textContent = snapshot.size; 
                 
@@ -4068,8 +4074,8 @@ let tB_display = tB_data.includes('&')
             mc('mcEmail').textContent = usuarioAuth.email || '(sem e-mail)'; mc('mcUid').textContent = usuarioAuth.uid;
             mcPreview(); mc('modalMinhaConta').classList.remove('hidden');
         };
-        document.getElementById('btnMinhaConta').addEventListener('click', window.abrirMinhaConta);
-        document.getElementById('btnMinhaContaAdm').addEventListener('click', window.abrirMinhaConta);
+        document.getElementById('btnMinhaConta').addEventListener('click', () => window.abrirMinhaConta());
+        document.getElementById('btnMinhaContaAdm').addEventListener('click', () => window.abrirMinhaConta());
         mc('mcFechar').addEventListener('click', () => mc('modalMinhaConta').classList.add('hidden'));
         mc('mcSair').addEventListener('click', sair);
         mc('mcNome').addEventListener('input', () => { if (!mc('mcFoto').value) mcPreview(); });
@@ -4081,7 +4087,7 @@ let tB_display = tB_data.includes('&')
         });
         mc('mcRemoverFoto').addEventListener('click', () => { mc('mcFoto').value = ''; mc('mcFotoMudou').value = '1'; mcPreview(); });
         mc('mcSalvar').addEventListener('click', async () => {
-            const nome = mc('mcNome').value.trim().replace(/\s+/g, ' '), apelido = mc('mcApelido').value.trim();
+            const nome = (vinculoAtleta && vinculoAtleta.status === 'aprovado' ? vinculoAtleta.rankingNome : mc('mcNome').value.trim().replace(/\s+/g, ' ')), apelido = mc('mcApelido').value.trim();
             if (nome.length < 2) { window.toast('Informe seu nome.', 'erro'); return; }
             const d = { nome: nome, apelido: apelido, foto: mc('mcFoto').value, atualizadoEm: Date.now(), criadoEm: (perfilAtleta && perfilAtleta.criadoEm) || Date.now() };
             mc('mcSalvar').disabled = true;
@@ -4090,13 +4096,218 @@ let tB_display = tB_data.includes('&')
             mc('mcSalvar').disabled = false;
         });
 
+        // ===================== FASE 2: vínculo com o ranking + inscrição online =====================
+        let vinculoAtleta = null;
+        const fmtDH = (ms) => ms ? new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        const soDigitos = (t) => String(t || '').replace(/\D+/g, '');
+        const linkZap = (tel, txt) => { let d = soDigitos(tel); if (d.length >= 10 && d.length <= 11) d = '55' + d; return d ? `https://wa.me/${d}${txt ? '?text=' + encodeURIComponent(txt) : ''}` : ''; };
+        function fecharComEsc(fundo, fim) { const f = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fim(); } }; document.addEventListener('keydown', f, true); return () => document.removeEventListener('keydown', f, true); }
+
+        // lista única de nomes de todos os rankings (usa o cache de 10 min)
+        window.nomesRankingTodos = async function () {
+            const cats = []; const snap = await getDocs(collection(db, 'categoriasRanking')); snap.forEach(d => { const n = d.data().nome; if (n) cats.push(n); });
+            const porCat = {}, nomes = new Map();
+            for (const c of cats) { const l = await obterRankingCompleto(c, 10 * 60 * 1000); porCat[c] = l; l.forEach(j => { const k = chaveNomeJogador(j.nome); if (k && !nomes.has(k)) nomes.set(k, j.nome); }); }
+            window._rankingPorCat = porCat;
+            return [...nomes.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        };
+        async function copiarFotoParaRanking(nomeRanking, foto) {
+            if (!foto) return 0; const k = chaveNomeJogador(nomeRanking); let n = 0;
+            for (const cat of Object.keys(window._rankingPorCat || {})) {
+                for (const j of window._rankingPorCat[cat]) {
+                    if (chaveNomeJogador(j.nome) === k && j.foto !== foto) { await updateDoc(doc(db, 'rankings', cat, 'jogadores', j.id), { foto: foto }); j.foto = foto; n++; }
+                }
+            }
+            return n;
+        }
+        window.atualizarBadgeAtletas = async function () {
+            const b = document.getElementById('atletasPendBadge'); if (!b) return;
+            if (!isLogged) { b.classList.add('hidden'); return; }
+            try { const sn = await getDocs(query(collection(db, 'vinculos'), where('status', '==', 'pendente'))); b.textContent = sn.size; b.classList.toggle('hidden', sn.size === 0); } catch (e) { console.log('badge atletas:', e); }
+        };
+
+        // ---- Minha conta: vínculo e telefone ----
+        function renderMcVinculo() {
+            const el = mc('mcVinculo'), v = vinculoAtleta; let h;
+            if (!v) h = '<p style="margin:0 0 8px;">Você ainda não está ligado a um jogador do ranking.</p><button type="button" class="btn btn-outline" id="mcBtnVinc" style="font-size:.85rem; padding:6px 12px;">🔗 Sou jogador do ranking</button>';
+            else if (v.status === 'pendente') h = `<p style="margin:0 0 8px;">⏳ Aguardando aprovação do organizador para o nome <strong>${esc(v.rankingNome)}</strong>.</p><button type="button" class="btn btn-outline" id="mcBtnVinc" style="font-size:.85rem; padding:6px 12px;">Alterar pedido</button>`;
+            else if (v.status === 'aprovado') h = `<p style="margin:0;">✅ Vinculado ao jogador <strong>${esc(v.rankingNome)}</strong>.</p>`;
+            else h = '<p style="margin:0 0 8px;">❌ Pedido recusado. Fale com o organizador ou tente de novo.</p><button type="button" class="btn btn-outline" id="mcBtnVinc" style="font-size:.85rem; padding:6px 12px;">Tentar de novo</button>';
+            el.innerHTML = h; const b = el.querySelector('#mcBtnVinc'); if (b) b.onclick = abrirPickerVinculo;
+            const ap = v && v.status === 'aprovado'; if (ap) { mc('mcNome').value = v.rankingNome; mcPreview(); } mc('mcNome').readOnly = !!ap; mc('mcNome').title = ap ? 'O nome vem do ranking. Para corrigir, fale com o organizador.' : ''; mc('mcNome').style.opacity = ap ? '.7' : '';
+        }
+        const _abrirMinhaConta = window.abrirMinhaConta;
+        window.abrirMinhaConta = function () {
+            _abrirMinhaConta(); if (!usuarioAuth) return;
+            mc('mcTelefone').value = ''; mc('mcTelefone').dataset.orig = ''; renderMcVinculo();
+            getDoc(doc(db, 'atletasPrivado', usuarioAuth.uid)).then(t => { if (t.exists()) { const tel = t.data().telefone || ''; mc('mcTelefone').value = tel; mc('mcTelefone').dataset.orig = tel; } }).catch(() => {});
+        };
+        const _mcSalvarTel = async () => {
+            const el = mc('mcTelefone'), tel = el.value.trim(); if (tel === (el.dataset.orig || '')) return;
+            try { await _setDoc(doc(db, 'atletasPrivado', usuarioAuth.uid), { telefone: tel, atualizadoEm: Date.now() }); el.dataset.orig = tel; } catch (e) { console.log(e); window.toast('Não consegui salvar o telefone (' + (e.code || e.message) + ').', 'erro'); }
+        };
+        mc('mcSalvar').addEventListener('click', _mcSalvarTel);
+
+        async function abrirPickerVinculo() {
+            if (!perfilAtleta || !perfilAtleta.nome) { window.toast('Salve seu nome em Minha conta antes de pedir o vínculo.', 'erro'); return; }
+            const fundo = document.createElement('div'); fundo.className = 'dlg-fundo';
+            fundo.innerHTML = `<div class="dlg" style="text-align:left;"><h4>🔗 Qual é o seu nome no ranking?</h4><p style="font-size:.88rem;">Digite e toque no seu nome. Se não aparecer, digite como quer ser listado: o organizador confere.</p><input type="text" id="vincBusca" placeholder="Seu nome" autocomplete="off"><div id="vincLista" style="max-height:200px; overflow:auto; margin:8px 0;"></div><div class="dlg-acoes"><button type="button" id="vincCancel">Cancelar</button><button type="button" class="dlg-ok" id="vincOk">Enviar pedido</button></div></div>`;
+            document.body.appendChild(fundo);
+            const inp = fundo.querySelector('#vincBusca'), lista = fundo.querySelector('#vincLista'); let nomes = [];
+            const tirarEsc = fecharComEsc(fundo, () => fim());
+            const fim = () => { tirarEsc(); fundo.remove(); };
+            const filtrar = () => {
+                const q = chaveNomeJogador(inp.value); const r = q ? nomes.filter(n => chaveNomeJogador(n).includes(q)).slice(0, 8) : [];
+                lista.innerHTML = r.map(n => `<button type="button" class="btn btn-outline" data-n="${esc(n)}" style="width:100%; text-align:left; margin-bottom:4px;">${esc(n)}</button>`).join('') || (q ? '<p style="color:var(--gray); font-size:.85rem; margin:0;">Nenhum nome parecido — pode enviar como digitou.</p>' : '');
+                lista.querySelectorAll('button').forEach(b => b.onclick = () => { inp.value = b.dataset.n; lista.innerHTML = ''; });
+            };
+            window.nomesRankingTodos().then(n => { nomes = n; filtrar(); }).catch(e => console.log('nomes ranking:', e));
+            inp.addEventListener('input', filtrar); setTimeout(() => inp.focus(), 30);
+            fundo.querySelector('#vincCancel').onclick = fim;
+            fundo.querySelector('#vincOk').onclick = async () => {
+                const nome = inp.value.trim().replace(/\s+/g, ' '); if (nome.length < 2) { window.toast('Digite o seu nome.', 'erro'); return; }
+                const d = { uid: usuarioAuth.uid, nomeConta: perfilAtleta.nome, rankingNome: nome, status: 'pendente', criadoEm: Date.now() };
+                try { await _setDoc(doc(db, 'vinculos', usuarioAuth.uid), d); vinculoAtleta = d; renderMcVinculo(); fim(); window.toast('Pedido enviado! O organizador vai confirmar.', 'ok'); }
+                catch (e) { console.log(e); window.toast('Não consegui enviar o pedido (' + (e.code || e.message) + ').', 'erro'); }
+            };
+        }
+
+        // ---- Painel do organizador: atletas e vínculos ----
+        window.abrirPainelAtletas = async function () {
+            if (!isLogged) return;
+            const fundo = document.createElement('div'); fundo.className = 'dlg-fundo';
+            fundo.innerHTML = '<div class="dlg" style="max-width:560px; width:94%; max-height:calc(100dvh - 24px); overflow-y:auto; text-align:left;"><h4>👥 Atletas e vínculos</h4><div id="atpCorpo" style="font-size:.9rem;">Carregando…</div><datalist id="atpNomes"></datalist><div class="dlg-acoes"><button type="button" id="atpSync">🔄 Sincronizar fotos no ranking</button><button type="button" class="dlg-ok" id="atpFechar">Fechar</button></div></div>';
+            document.body.appendChild(fundo);
+            const corpo = fundo.querySelector('#atpCorpo'); let vincs = [], atletas = {}, tels = {}, nomes = [];
+            const tirarEsc = fecharComEsc(fundo, () => fim());
+            const fim = () => { tirarEsc(); fundo.remove(); window.atualizarBadgeAtletas(); };
+            fundo.querySelector('#atpFechar').onclick = fim;
+            const existe = (n) => nomes.some(x => chaveNomeJogador(x) === chaveNomeJogador(n));
+            function linha(v, pend) {
+                const a = atletas[v.uid] || {}, tel = tels[v.uid] || '', zap = linkZap(tel);
+                return `<div class="atp-row" data-uid="${esc(v.uid)}" style="display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--border);">
+                    ${window.avatarHTML(a.nome || v.nomeConta, a.foto, 40, 0)}
+                    <div style="flex:1; min-width:0;"><div><strong>${esc(a.nome || v.nomeConta)}</strong>${a.apelido ? ' <span style="color:var(--gray);">(' + esc(a.apelido) + ')</span>' : ''}</div>
+                    ${pend ? `<div style="color:var(--gray); font-size:.82rem;">${tel ? '📱 <a href="' + zap + '" target="_blank" rel="noopener">' + esc(tel) + '</a>' : 'sem telefone'}</div>
+                    <div style="margin-top:6px;">Nome no ranking: <input type="text" class="atp-nome form-control" list="atpNomes" value="${esc(v.rankingNome)}" style="padding:6px 8px; margin-top:4px;"><span class="atp-ind" style="font-size:.78rem;"></span></div>
+                    <div style="margin-top:8px; display:flex; gap:6px;"><button type="button" class="btn" data-ac="aprovar" style="padding:6px 12px; font-size:.82rem;">✅ Aprovar</button><button type="button" class="btn btn-outline" data-ac="recusar" style="padding:6px 12px; font-size:.82rem;">✖ Recusar</button></div>`
+                    : `<div style="color:var(--gray); font-size:.85rem;">Ranking: <strong style="color:var(--dark);">${esc(v.rankingNome)}</strong></div><div style="margin-top:6px;"><button type="button" class="btn btn-outline" data-ac="desvincular" style="padding:4px 10px; font-size:.78rem;">Desfazer vínculo</button></div>`}</div></div>`;
+            }
+            function render() {
+                const pend = vincs.filter(v => v.status === 'pendente'), ok = vincs.filter(v => v.status === 'aprovado');
+                corpo.innerHTML = `<p style="margin:0 0 6px; color:var(--gray);">${Object.keys(atletas).length} conta(s) de atleta · ${ok.length} vinculada(s)</p><h5 style="margin:10px 0 0;">Pendentes (${pend.length})</h5>${pend.map(v => linha(v, true)).join('') || '<p style="color:var(--gray);">Nenhum pedido pendente.</p>'}<h5 style="margin:16px 0 0;">Vinculados (${ok.length})</h5>${ok.map(v => linha(v, false)).join('') || '<p style="color:var(--gray);">Nenhum ainda.</p>'}`;
+                fundo.querySelector('#atpNomes').innerHTML = nomes.map(n => `<option value="${esc(n)}">`).join('');
+                corpo.querySelectorAll('.atp-row').forEach(row => { const inp = row.querySelector('.atp-nome'); if (!inp) return; const ind = row.querySelector('.atp-ind'); const at = () => { ind.innerHTML = existe(inp.value) ? ' <span style="color:#16a34a;">✔ já está no ranking</span>' : ' <span style="color:#d97706;">🆕 jogador novo (ainda fora do ranking)</span>'; }; at(); inp.addEventListener('input', at); });
+            }
+            async function carregar() {
+                try {
+                    const [sv, sa, nm] = await Promise.all([getDocs(collection(db, 'vinculos')), getDocs(collection(db, 'atletas')), window.nomesRankingTodos()]);
+                    vincs = []; sv.forEach(d => vincs.push(Object.assign({}, d.data(), { uid: d.id }))); atletas = {}; sa.forEach(d => { atletas[d.id] = d.data(); }); nomes = nm;
+                    await Promise.all(vincs.filter(v => v.status === 'pendente').map(async v => { try { const t = await getDoc(doc(db, 'atletasPrivado', v.uid)); tels[v.uid] = t.exists() ? (t.data().telefone || '') : ''; } catch (e) { } }));
+                    render();
+                } catch (e) { console.log(e); corpo.textContent = 'Não consegui carregar (' + (e.code || e.message) + ').'; }
+            }
+            corpo.addEventListener('click', async (e) => {
+                const bt = e.target.closest('button[data-ac]'); if (!bt) return; const row = bt.closest('.atp-row'), uid = row.dataset.uid, v = vincs.find(x => x.uid === uid); bt.disabled = true;
+                try {
+                    if (bt.dataset.ac === 'aprovar') {
+                        let nome = row.querySelector('.atp-nome').value.trim().replace(/\s+/g, ' '); if (nome.length < 2) { window.toast('Informe o nome do ranking.', 'erro'); bt.disabled = false; return; }
+                        nome = nomes.find(n => chaveNomeJogador(n) === chaveNomeJogador(nome)) || nome;
+                        if (vincs.some(x => x.uid !== uid && x.status === 'aprovado' && chaveNomeJogador(x.rankingNome) === chaveNomeJogador(nome))) { window.toast('Esse nome já está vinculado a outra conta.', 'erro'); bt.disabled = false; return; }
+                        await updateDoc(doc(db, 'vinculos', uid), { status: 'aprovado', rankingNome: nome, decididoEm: Date.now() });
+                        try { await _setDoc(doc(db, 'atletas', uid), { nome: nome, atualizadoEm: Date.now() }, { merge: true }); } catch (e3) { console.log('nome do perfil:', e3); }
+                        const nf = await copiarFotoParaRanking(nome, (atletas[uid] || {}).foto); window.toast('Vínculo aprovado' + (nf ? ' e foto copiada para o ranking.' : '.'), 'ok');
+                    } else if (bt.dataset.ac === 'recusar') { await updateDoc(doc(db, 'vinculos', uid), { status: 'recusado', decididoEm: Date.now() }); window.toast('Pedido recusado.', 'ok'); }
+                    else if (bt.dataset.ac === 'desvincular') { if (!(await window.dialogo({ titulo: 'Desfazer vínculo?', msg: 'A conta deixa de estar ligada ao jogador do ranking e perde a inscrição online.', ok: 'Desfazer', perigo: true }))) { bt.disabled = false; return; } await deleteDoc(doc(db, 'vinculos', uid)); }
+                    await carregar();
+                } catch (err) { console.log(err); window.toast('Falhou (' + (err.code || err.message) + ').', 'erro'); bt.disabled = false; }
+            });
+            fundo.querySelector('#atpSync').onclick = async (ev) => {
+                ev.target.disabled = true; let n = 0;
+                try { for (const v of vincs.filter(x => x.status === 'aprovado')) n += await copiarFotoParaRanking(v.rankingNome, (atletas[v.uid] || {}).foto); window.toast(n ? `${n} foto(s) atualizada(s) no ranking.` : 'Fotos já estavam em dia.', 'ok'); }
+                catch (err) { window.toast('Falhou (' + (err.code || err.message) + ').', 'erro'); }
+                ev.target.disabled = false;
+            };
+            carregar();
+        };
+        document.getElementById('btnAtletasAdm').addEventListener('click', () => window.abrirPainelAtletas());
+
+        // ---- Inscrição online no campeonato ----
+        window._inscOn = { id: null, unsubs: [], camp: null, solic: [], minha: null, montado: '', cfgKey: '' };
+        window.desligarInscOnline = function () { const st = window._inscOn; st.unsubs.forEach(u => { try { u(); } catch (e) { } }); st.unsubs = []; st.camp = null; st.solic = []; st.minha = null; st.montado = ''; st.cfgKey = ''; const el = document.getElementById('areaInscOnline'); if (el) el.innerHTML = ''; };
+        window.ativarInscOnline = function (id) {
+            window.desligarInscOnline(); const st = window._inscOn; st.id = id; st.camp = torneioAbertoData;
+            st.unsubs.push(onSnapshot(doc(db, 'campeonatos', id), (sn) => { if (sn.exists()) { st.camp = sn.data(); window.renderInscOnline(); } }, (e) => console.log('camp live:', e)));
+            if (isLogged) st.unsubs.push(onSnapshot(collection(db, 'campeonatos', id, 'solicitacoes'), (sn) => { st.solic = sn.docs.map(d => Object.assign({ id: d.id }, d.data())); window.renderInscOnline(); }, (e) => console.log('solicitacoes:', e)));
+            else if (usuarioAuth) st.unsubs.push(onSnapshot(doc(db, 'campeonatos', id, 'solicitacoes', usuarioAuth.uid), (sn) => { st.minha = sn.exists() ? sn.data() : null; window.renderInscOnline(); }, (e) => console.log('minha solicitacao:', e)));
+            window.renderInscOnline();
+        };
+        document.getElementById('btnVoltar').addEventListener('click', () => window.desligarInscOnline());
+        const toLocalInput = (ms) => { if (!ms) return ''; const d = new Date(ms), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+        window.renderInscOnline = function () {
+            const el = document.getElementById('areaInscOnline'), st = window._inscOn; if (!el || !st.id) return;
+            const camp = st.camp;
+            if (!camp || camp.status === 'encerrado' || (camp.sorteados && camp.sorteados.length)) { el.innerHTML = ''; st.montado = ''; return; }
+            const abertas = camp.inscricoesAbertas === true, prazo = camp.inscricoesPrazo || 0, vagas = camp.vagas || 0, n = inscritosAtuais.length, vencido = !!prazo && Date.now() > prazo;
+            const modo = (isLogged ? 'adm' : 'vis') + ':' + st.id;
+            if (!isLogged && !abertas && !st.minha) { el.innerHTML = ''; st.montado = ''; return; }
+            if (st.montado !== modo) {
+                el.innerHTML = '<div style="border:1px solid var(--border); border-radius:10px; padding:12px; background:var(--white);"><div style="font-weight:700; margin-bottom:6px;">🌐 Inscrições online</div><div id="ioInfo" style="font-size:.88rem; color:var(--gray); margin-bottom:8px;"></div><div id="ioConfig"></div><div id="ioLista"></div></div>';
+                st.montado = modo; st.cfgKey = '';
+            }
+            el.querySelector('#ioInfo').textContent = (abertas ? (vencido ? '🔒 Prazo encerrado' : '🟢 Abertas') : '🔒 Fechadas') + (prazo ? ' · até ' + fmtDH(prazo) : '') + (vagas ? ' · vagas: ' + n + '/' + vagas : '');
+            const lista = el.querySelector('#ioLista'), cfg = el.querySelector('#ioConfig');
+            if (isLogged) {
+                const key = JSON.stringify([abertas, prazo, vagas]);
+                if (st.cfgKey !== key) {
+                    st.cfgKey = key;
+                    cfg.innerHTML = `<label style="display:flex; gap:8px; align-items:center; margin-bottom:8px;"><input type="checkbox" id="ioAbertas" ${abertas ? 'checked' : ''}> Inscrições abertas</label><div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;"><div style="flex:1; min-width:150px;"><small style="color:var(--gray);">Prazo (opcional)</small><input type="datetime-local" id="ioPrazo" class="form-control" value="${toLocalInput(prazo)}"></div><div style="width:120px;"><small style="color:var(--gray);">Vagas (0 = sem limite)</small><input type="number" min="0" id="ioVagas" class="form-control" value="${vagas}"></div></div><button type="button" class="btn" id="ioSalvar" style="width:100%; margin-bottom:10px;">Salvar configuração</button>`;
+                    cfg.querySelector('#ioSalvar').onclick = async () => {
+                        const pv = cfg.querySelector('#ioPrazo').value, d = { inscricoesAbertas: cfg.querySelector('#ioAbertas').checked, inscricoesPrazo: pv ? new Date(pv).getTime() : 0, vagas: Math.max(0, parseInt(cfg.querySelector('#ioVagas').value) || 0) };
+                        try { await updateDoc(doc(db, 'campeonatos', st.id), d); window.toast('Configuração salva.', 'ok'); } catch (e) { window.toast('Falhou (' + (e.code || e.message) + ').', 'erro'); }
+                    };
+                }
+                const pend = st.solic.filter(x => x.status === 'pendente').sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0));
+                lista.innerHTML = `<div style="font-weight:600; font-size:.9rem; margin-bottom:4px;">Solicitações pendentes (${pend.length})</div>` + (pend.map(x => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--border);"><span>${esc(x.nome)} <small style="color:var(--gray);">${fmtDH(x.criadoEm)}</small></span><span style="white-space:nowrap;"><button type="button" class="btn" data-ac="conf" data-uid="${esc(x.id)}" style="padding:4px 10px; font-size:.78rem;">✅ Confirmar</button> <button type="button" class="btn btn-outline" data-ac="rec" data-uid="${esc(x.id)}" style="padding:4px 10px; font-size:.78rem;">✖</button></span></div>`).join('') || '<p style="color:var(--gray); font-size:.85rem; margin:0;">Nenhuma solicitação.</p>');
+                lista.onclick = async (e) => {
+                    const bt = e.target.closest('button[data-ac]'); if (!bt) return; const uid = bt.dataset.uid, sol = st.solic.find(x => x.id === uid); if (!sol) return; bt.disabled = true;
+                    const refSol = doc(db, 'campeonatos', st.id, 'solicitacoes', uid);
+                    try {
+                        if (bt.dataset.ac === 'rec') { await updateDoc(refSol, { status: 'recusada', decididoEm: Date.now() }); return; }
+                        const k = chaveNomeJogador(sol.nome);
+                        if (inscritosAtuais.some(i => chaveNomeJogador(i.jogador1) === k || chaveNomeJogador(i.jogador2) === k)) { await deleteDoc(refSol); window.toast('Esse jogador já estava inscrito.', 'ok'); return; }
+                        if (vagas && inscritosAtuais.length >= vagas) { window.toast('Vagas esgotadas (' + vagas + '). Aumente o limite para confirmar.', 'erro'); bt.disabled = false; return; }
+                        await addDoc(collection(db, 'campeonatos', st.id, 'inscritos'), { jogador1: sol.nome, jogador2: '', nivelSeed: 0, dataCriacao: serverTimestamp() });
+                        await deleteDoc(refSol); window.toast(sol.nome + ' confirmado!', 'ok');
+                    } catch (err) { console.log(err); window.toast('Falhou (' + (err.code || err.message) + ').', 'erro'); bt.disabled = false; }
+                };
+            } else {
+                cfg.innerHTML = ''; let h = '', acao = null;
+                const minhaChave = vinculoAtleta && vinculoAtleta.status === 'aprovado' ? chaveNomeJogador(vinculoAtleta.rankingNome) : '';
+                const inscrito = !!minhaChave && inscritosAtuais.some(i => chaveNomeJogador(i.jogador1) === minhaChave || chaveNomeJogador(i.jogador2) === minhaChave);
+                if (!usuarioAuth) { h = '<p style="margin:0 0 8px;">Entre ou crie sua conta para se inscrever.</p><button type="button" class="btn" id="ioAcao">Entrar / Criar conta</button>'; acao = () => document.getElementById('btnLogin').click(); }
+                else if (inscrito) h = '<p style="margin:0;">✅ <strong>Você está inscrito!</strong></p>';
+                else if (st.minha && st.minha.status === 'pendente') { h = '<p style="margin:0 0 8px;">⏳ Solicitação enviada. Aguardando confirmação do organizador.</p><button type="button" class="btn btn-outline" id="ioAcao" style="font-size:.85rem;">Cancelar solicitação</button>'; acao = async () => { try { await deleteDoc(doc(db, 'campeonatos', st.id, 'solicitacoes', usuarioAuth.uid)); } catch (e) { window.toast('Falhou (' + (e.code || e.message) + ').', 'erro'); } }; }
+                else if (st.minha && st.minha.status === 'recusada') { h = '<p style="margin:0 0 8px;">❌ O organizador recusou a solicitação.</p><button type="button" class="btn btn-outline" id="ioAcao" style="font-size:.85rem;">Tentar de novo</button>'; acao = async () => { try { await deleteDoc(doc(db, 'campeonatos', st.id, 'solicitacoes', usuarioAuth.uid)); } catch (e) { window.toast('Falhou (' + (e.code || e.message) + ').', 'erro'); } }; }
+                else if (!abertas) h = '';
+                else if (!minhaChave) { h = '<p style="margin:0 0 8px;">Para se inscrever, ligue sua conta a um jogador do ranking (Minha conta' + (vinculoAtleta && vinculoAtleta.status === 'pendente' ? ' — seu pedido está aguardando aprovação' : '') + ').</p><button type="button" class="btn btn-outline" id="ioAcao" style="font-size:.85rem;">Abrir Minha conta</button>'; acao = () => window.abrirMinhaConta(); }
+                else if (vencido) h = '<p style="margin:0;">⏰ O prazo de inscrição terminou.</p>';
+                else if (vagas && n >= vagas) h = '<p style="margin:0;">🚫 Vagas esgotadas.</p>';
+                else { h = `<p style="margin:0 0 8px;">Inscrever como <strong>${esc(vinculoAtleta.rankingNome)}</strong>. O organizador confirma depois.</p><button type="button" class="btn" id="ioAcao">✍️ Quero me inscrever</button>`; acao = async () => { try { await _setDoc(doc(db, 'campeonatos', st.id, 'solicitacoes', usuarioAuth.uid), { uid: usuarioAuth.uid, nome: vinculoAtleta.rankingNome, status: 'pendente', criadoEm: Date.now() }); window.toast('Solicitação enviada!', 'ok'); } catch (e) { console.log(e); window.toast('Não consegui enviar (' + (e.code || e.message) + '). O prazo pode ter acabado.', 'erro'); } }; }
+                lista.innerHTML = h; const b = lista.querySelector('#ioAcao'); if (b && acao) b.onclick = acao;
+            }
+        };
+
         onAuthStateChanged(auth, async (user) => {
-            usuarioAuth = user || null; perfilAtleta = null; isLogged = false;
+            usuarioAuth = user || null; perfilAtleta = null; isLogged = false; vinculoAtleta = null;
             if (user) {
                 try { const a = await getDoc(doc(db, 'admins', user.uid)); isLogged = a.exists(); } catch (e) { console.log('admins:', e); }
                 try { const p = await getDoc(doc(db, 'atletas', user.uid)); perfilAtleta = p.exists() ? p.data() : null; } catch (e) { console.log('atletas:', e); }
+                if (!isLogged) { try { const v = await getDoc(doc(db, 'vinculos', user.uid)); vinculoAtleta = v.exists() ? v.data() : null; } catch (e) { console.log('vinculo:', e); } }
             }
             updateAuthUI();
+            if (isLogged) window.atualizarBadgeAtletas();
+            if (torneioAbertoId && !detailsSection.classList.contains('hidden') && window.ativarInscOnline) window.ativarInscOnline(torneioAbertoId);
             if (isLogged) setTimeout(async () => { try { const s0 = await getDoc(histDoc(0)); if (!s0.exists()) await window.carregarHistoricoJogos(); } catch (e) { console.log('Resumo do histórico:', e); } }, 5000);
         });
         btnNewTournament.addEventListener('click', () => { btnAbaCampeonatos.click(); createSection.style.display = 'block'; });
