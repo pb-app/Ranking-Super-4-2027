@@ -150,6 +150,7 @@
         .av-btn { position: relative; display: inline-flex; cursor: pointer; -webkit-tap-highlight-color: transparent; }
         .av-cam { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%; background: var(--white); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: .85rem; font-style: normal; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
         @media (max-height: 760px), (max-width: 480px) { .av-cam { width: 24px; height: 24px; font-size: .75rem; right: -6px; bottom: -6px; } }
+        @media (max-width: 560px) { #atleta-menu #btnLogoutAtleta, #atleta-menu #atletaNome { display: none !important; } #atleta-menu #btnMinhaConta { padding: 3px !important; border-radius: 50%; } }
         .rk-nome { display: inline-flex; align-items: center; gap: 10px; }
         @keyframes flashSalvo { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.75), inset 0 0 0 2px #10b981; } 100% { box-shadow: 0 0 0 16px rgba(16,185,129,0), inset 0 0 0 2px rgba(16,185,129,0); } }
         .flash-salvo { animation: flashSalvo .9s ease-out; }
@@ -803,15 +804,48 @@
     
     <!-- Login Modal -->
     <div id="loginModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000; display: flex; justify-content: center; align-items: center;">
-        <div style="background: var(--white); padding: 3rem; border-radius: 16px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.15);">
-            <h2 style="margin-bottom: 2rem; color: var(--dark); font-weight: 700;">Acesso Restrito</h2>
+        <div style="background: var(--white); padding: 2rem 1.6rem; border-radius: 16px; width: 90%; max-width: 400px; max-height: calc(100dvh - 24px); overflow-y: auto; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.15);">
+            <h2 id="loginTitulo" style="margin-bottom: 1.2rem; color: var(--dark); font-weight: 700;">Entrar</h2>
+            <div style="display:flex; gap:6px; margin-bottom: 1.2rem;">
+                <button type="button" id="loginAbaEntrar" class="btn" style="flex:1; padding: .55rem;">Entrar</button>
+                <button type="button" id="loginAbaCriar" class="btn btn-outline" style="flex:1; padding: .55rem;">Criar conta</button>
+            </div>
+            <button type="button" id="btnLoginGoogle" class="btn btn-outline" style="width: 100%; margin-bottom: 1rem;">🔵 Continuar com Google</button>
+            <p style="margin: 0 0 .8rem; color: var(--gray); font-size: .8rem;">ou com e-mail e senha</p>
             <form id="loginForm">
-                <input type="email" id="emailInput" class="form-control" placeholder="E-mail" required style="margin-bottom: 1.2rem;">
-                <input type="password" id="senhaInput" class="form-control" placeholder="Senha" required style="margin-bottom: 2rem;">
-                <button type="submit" class="btn" style="width: 100%; margin-bottom: 15px;">Entrar no Sistema</button>
+                <input type="text" id="loginNome" class="form-control hidden" placeholder="Seu nome completo" autocomplete="name" style="margin-bottom: 1rem;">
+                <input type="email" id="emailInput" class="form-control" placeholder="E-mail" required autocomplete="email" style="margin-bottom: 1rem;">
+                <input type="password" id="senhaInput" class="form-control" placeholder="Senha" required autocomplete="current-password" style="margin-bottom: 1.2rem;">
+                <button type="submit" id="btnLoginEnviar" class="btn" style="width: 100%; margin-bottom: 12px;">Entrar</button>
+                <button type="button" id="btnEsqueciSenha" class="btn btn-outline" style="width: 100%; margin-bottom: 12px; font-size: .85rem;">Esqueci minha senha</button>
                 <button type="button" id="btnFecharLogin" class="btn btn-outline" style="width: 100%;">Cancelar</button>
                 <p id="loginErro" style="color: #ef4444; margin-top: 15px; display: none; background: #fef2f2; padding: 10px; border-radius: 8px; border: 1px solid #fecaca;">E-mail ou senha incorretos.</p>
             </form>
+        </div>
+    </div>
+
+    <div id="modalMinhaConta" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1100; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.4); backdrop-filter: blur(3px);">
+        <div style="background: var(--white); padding: 1.6rem; border-radius: 16px; width: 92%; max-width: 420px; max-height: calc(100dvh - 24px); overflow-y: auto; box-shadow: 0 15px 40px rgba(0,0,0,0.15);">
+            <h2 style="margin: 0 0 1rem; color: var(--dark); font-weight: 700; text-align: center;">👤 Minha conta</h2>
+            <input type="hidden" id="mcFoto"><input type="hidden" id="mcFotoMudou">
+            <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 1.2rem;">
+                <div id="mcAvatar"></div>
+                <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start;">
+                    <label class="btn btn-outline" style="cursor: pointer; margin: 0; padding: 8px 12px; font-size: .85rem;">📷 Escolher / tirar foto<input type="file" id="mcFotoArquivo" accept="image/*" style="display: none;"></label>
+                    <button type="button" id="mcRemoverFoto" class="btn btn-outline" style="padding: 6px 12px; font-size: .8rem;">Remover foto</button>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 1rem;"><label>Nome</label><input type="text" id="mcNome" class="form-control" maxlength="60" placeholder="Nome completo" autocomplete="name"></div>
+            <div class="form-group" style="margin-bottom: 1rem;"><label>Apelido (opcional)</label><input type="text" id="mcApelido" class="form-control" maxlength="30" placeholder="Como te chamam"></div>
+            <div class="form-group" style="margin-bottom: 1rem;"><label>E-mail</label><div id="mcEmail" style="color: var(--gray); font-size: .95rem; word-break: break-all;"></div></div>
+            <details style="margin-bottom: 1.2rem; color: var(--gray); font-size: .8rem;"><summary style="cursor: pointer;">Código da conta (UID)</summary>
+                <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center;"><code id="mcUid" style="word-break: break-all; flex: 1;"></code><button type="button" id="mcCopiarUid" class="btn btn-outline" style="padding: 4px 10px; font-size: .75rem;">Copiar</button></div>
+                <p style="margin: 8px 0 0;">Serve só para o organizador liberar permissões de administrador.</p></details>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="mcSalvar" class="btn" style="flex: 2; min-width: 120px;">Salvar</button>
+                <button type="button" id="mcFechar" class="btn btn-outline" style="flex: 1; min-width: 80px;">Fechar</button>
+            </div>
+            <button type="button" id="mcSair" class="btn btn-outline" style="width: 100%; margin-top: 10px; font-size: .85rem;">Sair da conta</button>
         </div>
     </div>
 
@@ -825,9 +859,14 @@
             <button id="btnInstalarAppHeader" class="btn hidden" style="background: var(--blue-link); font-size: 0.85rem; padding: 0.5rem 0.8rem;">📲 Instalar App</button>
             
             <div id="auth-area" style="display: inline-flex; align-items: center;">
-                <button id="btnLogin" class="btn btn-outline" title="Área do Organizador" style="padding: 0; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">🔒</button>
+                <button id="btnLogin" class="btn btn-outline" title="Entrar" style="padding: 0; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">🔒</button>
+                <div id="atleta-menu" class="hidden" style="display: flex; align-items: center; gap: 8px;">
+                    <button id="btnMinhaConta" class="btn btn-outline" title="Minha conta" style="padding: 4px 10px 4px 4px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; max-width: 170px;"><span id="atletaAvatar"></span><span id="atletaNome" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Minha conta</span></button>
+                    <button id="btnLogoutAtleta" class="btn btn-outline" style="padding: 0.5rem 0.8rem; font-size: 0.85rem;">Sair</button>
+                </div>
                 <div id="user-menu" class="hidden" style="display: flex; align-items: center; gap: 8px;">
                     <span style="color: var(--gray); font-weight: 500; font-size: 0.85rem;">Organizador</span>
+                    <button id="btnMinhaContaAdm" class="btn btn-outline" title="Minha conta" style="padding: 0.5rem 0.7rem; font-size: 0.85rem;">👤</button>
                     <button id="btnNewTournament" class="btn" style="padding: 0.5rem 0.8rem; font-size: 0.85rem; background: var(--dark);">+ Torneio</button>
                     <button id="btnLogout" class="btn btn-outline" style="padding: 0.5rem 0.8rem; font-size: 0.85rem;">Sair</button>
                 </div>
@@ -1099,7 +1138,7 @@
     </div>
     <!-- Versão Clicável para Atualizar -->
 <div id="appVersionBadge" onclick="verificarAtualizacaoApp()" style="position: fixed; bottom: 12px; right: 12px; background: rgba(31, 41, 55, 0.85); backdrop-filter: blur(4px); color: #9ca3af; padding: 5px 12px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; z-index: 1000; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 10px rgba(0,0,0,0.1);" title="Toque para verificar atualizações">
-    t2-2027 🔄
+    t4-2027 🔄
 </div>
     </footer>
 
@@ -1411,7 +1450,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
         import { getFirestore, collection, addDoc as _addDoc, onSnapshot, query, orderBy, limit, serverTimestamp, doc, updateDoc as _updateDoc, getDocs, setDoc as _setDoc, getDoc, deleteDoc as _deleteDoc, collectionGroup, increment, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
         import { getDatabase, ref, onValue, onDisconnect, set } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
 
         const firebaseConfig = {
@@ -1693,8 +1732,9 @@
             } catch (e) { console.log("Não foi possível atualizar o resumo do histórico:", e); window.h2hJogosCache = null; }
         }
 
-        const APP_VERSION = "t2-2027";
-        let isLogged = false;
+        const APP_VERSION = "t4-2027";
+        let isLogged = false; // true = ORGANIZADOR (existe admins/{uid}); conta de atleta fica com isLogged=false
+        let usuarioAuth = null, perfilAtleta = null;
         let torneioAbertoId = null; 
         let torneioAbertoData = null; 
         let formatoAberto = ""; 
@@ -1809,6 +1849,15 @@
                 
                 // Atualiza o botão de visualização dos inscritos (se ele existir na tela)
                 if (btnMostrar) { btnMostrar.textContent = "👥 Ver Lista de Inscritos"; }
+            }
+            // 2027: conta de atleta (logado, mas não organizador)
+            const ehAtleta = !!usuarioAuth && !isLogged;
+            document.getElementById('atleta-menu').classList.toggle('hidden', !ehAtleta);
+            if (ehAtleta) {
+                btnLogin.classList.add('hidden');
+                const nm = (perfilAtleta && (perfilAtleta.apelido || perfilAtleta.nome)) || usuarioAuth.displayName || 'Minha conta';
+                document.getElementById('atletaNome').textContent = String(nm).split(' ')[0];
+                document.getElementById('atletaAvatar').innerHTML = window.avatarHTML((perfilAtleta && perfilAtleta.nome) || nm, perfilAtleta && perfilAtleta.foto, 28, 0);
             }
         }
 
@@ -3959,18 +4008,97 @@ let tB_display = tB_data.includes('&')
         });
 
         const loginModal = document.getElementById('loginModal'); const loginForm = document.getElementById('loginForm');
-        btnLogin.addEventListener('click', () => { loginModal.classList.remove('hidden'); });
         document.getElementById('btnFecharLogin').addEventListener('click', () => { loginModal.classList.add('hidden'); });
 
-        loginForm.addEventListener('submit', (e) => {
+        let modoCriarConta = false;
+        const MSG_ERRO_AUTH = { 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/invalid-email': 'E-mail inválido.', 'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Use Entrar ou "Esqueci minha senha".', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco e tente de novo.', 'auth/popup-closed-by-user': 'Login com Google cancelado.', 'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Libere pop-ups ou entre com e-mail e senha.', 'auth/unauthorized-domain': 'Este endereço ainda não está autorizado no Firebase (Authentication > Configurações > Domínios autorizados).', 'auth/operation-not-allowed': 'Esse tipo de login não está ativado no Firebase.', 'auth/network-request-failed': 'Sem conexão. Verifique a internet.' };
+        function erroLogin(msg) { const el = document.getElementById('loginErro'); el.textContent = msg; el.style.display = 'block'; }
+        function modoLogin(criar) {
+            modoCriarConta = criar;
+            document.getElementById('loginNome').classList.toggle('hidden', !criar); document.getElementById('loginNome').required = criar;
+            document.getElementById('loginTitulo').textContent = criar ? 'Criar conta' : 'Entrar';
+            document.getElementById('btnLoginEnviar').textContent = criar ? 'Criar minha conta' : 'Entrar';
+            document.getElementById('btnEsqueciSenha').classList.toggle('hidden', criar);
+            document.getElementById('senhaInput').autocomplete = criar ? 'new-password' : 'current-password';
+            document.getElementById('loginAbaEntrar').className = 'btn' + (criar ? ' btn-outline' : ''); document.getElementById('loginAbaCriar').className = 'btn' + (criar ? '' : ' btn-outline');
+            document.getElementById('loginErro').style.display = 'none';
+        }
+        document.getElementById('loginAbaEntrar').addEventListener('click', () => modoLogin(false));
+        document.getElementById('loginAbaCriar').addEventListener('click', () => modoLogin(true));
+        btnLogin.addEventListener('click', () => { modoLogin(false); loginModal.classList.remove('hidden'); });
+        const fimLogin = () => { loginModal.classList.add('hidden'); loginForm.reset(); document.getElementById('loginErro').style.display = 'none'; };
+
+        loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            signInWithEmailAndPassword(auth, document.getElementById('emailInput').value, document.getElementById('senhaInput').value)
-                .then(() => { loginModal.classList.add('hidden'); loginForm.reset(); document.getElementById('loginErro').style.display = 'none'; updateAuthUI(); })
-                .catch(() => { document.getElementById('loginErro').style.display = 'block'; });
+            const email = document.getElementById('emailInput').value.trim(), senha = document.getElementById('senhaInput').value, btn = document.getElementById('btnLoginEnviar');
+            btn.disabled = true;
+            try {
+                if (modoCriarConta) {
+                    const nome = document.getElementById('loginNome').value.trim().replace(/\s+/g, ' ');
+                    if (nome.length < 2) { erroLogin('Informe seu nome completo.'); return; }
+                    const cred = await createUserWithEmailAndPassword(auth, email, senha);
+                    try { const novoPerfil = { nome: nome, criadoEm: Date.now(), atualizadoEm: Date.now() }; await _setDoc(doc(db, 'atletas', cred.user.uid), novoPerfil); perfilAtleta = novoPerfil; updateAuthUI(); } catch (e2) { console.log('Perfil não criado:', e2); }
+                } else { await signInWithEmailAndPassword(auth, email, senha); }
+                fimLogin();
+            } catch (err) { erroLogin(MSG_ERRO_AUTH[err && err.code] || 'Não foi possível entrar. Tente novamente.'); }
+            finally { btn.disabled = false; }
+        });
+        document.getElementById('btnLoginGoogle').addEventListener('click', async () => {
+            try { await signInWithPopup(auth, new GoogleAuthProvider()); fimLogin(); }
+            catch (err) { erroLogin(MSG_ERRO_AUTH[err && err.code] || 'Não foi possível entrar com o Google.'); }
+        });
+        document.getElementById('btnEsqueciSenha').addEventListener('click', async () => {
+            const email = document.getElementById('emailInput').value.trim();
+            if (!email) { erroLogin('Digite seu e-mail acima e toque em "Esqueci minha senha".'); return; }
+            try { await sendPasswordResetEmail(auth, email); window.toast('Enviamos um e-mail para redefinir a senha (veja também o spam).', 'ok'); }
+            catch (err) { erroLogin(MSG_ERRO_AUTH[err && err.code] || 'Não foi possível enviar o e-mail.'); }
         });
 
-        btnLogout.addEventListener('click', () => { signOut(auth).then(() => { btnAbaCampeonatos.click(); updateAuthUI(); }); });
-        onAuthStateChanged(auth, (user) => { if (user) { isLogged = true; updateAuthUI(); setTimeout(async () => { try { const s0 = await getDoc(histDoc(0)); if (!s0.exists()) await window.carregarHistoricoJogos(); } catch (e) { console.log('Resumo do histórico:', e); } }, 5000); } else { isLogged = false; updateAuthUI(); } });
+        const sair = () => signOut(auth).then(() => { document.getElementById('modalMinhaConta').classList.add('hidden'); btnAbaCampeonatos.click(); updateAuthUI(); });
+        btnLogout.addEventListener('click', sair);
+        document.getElementById('btnLogoutAtleta').addEventListener('click', sair);
+
+        // ===== Minha conta (atleta e organizador) =====
+        const mc = (id) => document.getElementById(id);
+        function mcPreview() { mc('mcAvatar').innerHTML = window.avatarHTML(mc('mcNome').value || '?', mc('mcFoto').value, 84, 0); mc('mcRemoverFoto').style.display = mc('mcFoto').value ? '' : 'none'; }
+        window.abrirMinhaConta = function () {
+            if (!usuarioAuth) return;
+            mc('mcNome').value = (perfilAtleta && perfilAtleta.nome) || usuarioAuth.displayName || ''; mc('mcApelido').value = (perfilAtleta && perfilAtleta.apelido) || '';
+            mc('mcFoto').value = (perfilAtleta && perfilAtleta.foto) || ''; mc('mcFotoMudou').value = ''; mc('mcFotoArquivo').value = '';
+            mc('mcEmail').textContent = usuarioAuth.email || '(sem e-mail)'; mc('mcUid').textContent = usuarioAuth.uid;
+            mcPreview(); mc('modalMinhaConta').classList.remove('hidden');
+        };
+        document.getElementById('btnMinhaConta').addEventListener('click', window.abrirMinhaConta);
+        document.getElementById('btnMinhaContaAdm').addEventListener('click', window.abrirMinhaConta);
+        mc('mcFechar').addEventListener('click', () => mc('modalMinhaConta').classList.add('hidden'));
+        mc('mcSair').addEventListener('click', sair);
+        mc('mcNome').addEventListener('input', () => { if (!mc('mcFoto').value) mcPreview(); });
+        mc('mcCopiarUid').addEventListener('click', async () => { try { await navigator.clipboard.writeText(usuarioAuth.uid); window.toast('Código copiado.', 'ok'); } catch (e) { window.toast('Selecione e copie o código manualmente.', 'erro'); } });
+        mc('mcFotoArquivo').addEventListener('change', async (e) => {
+            const f = e.target.files && e.target.files[0]; if (!f) return;
+            try { const r = await window.processarFotoJogador(f); if (r) { mc('mcFoto').value = r; mc('mcFotoMudou').value = '1'; mcPreview(); } e.target.value = ''; }
+            catch (err) { window.toast('Não foi possível ler essa imagem. Tente outra foto.', 'erro'); }
+        });
+        mc('mcRemoverFoto').addEventListener('click', () => { mc('mcFoto').value = ''; mc('mcFotoMudou').value = '1'; mcPreview(); });
+        mc('mcSalvar').addEventListener('click', async () => {
+            const nome = mc('mcNome').value.trim().replace(/\s+/g, ' '), apelido = mc('mcApelido').value.trim();
+            if (nome.length < 2) { window.toast('Informe seu nome.', 'erro'); return; }
+            const d = { nome: nome, apelido: apelido, foto: mc('mcFoto').value, atualizadoEm: Date.now(), criadoEm: (perfilAtleta && perfilAtleta.criadoEm) || Date.now() };
+            mc('mcSalvar').disabled = true;
+            try { await _setDoc(doc(db, 'atletas', usuarioAuth.uid), d, { merge: true }); perfilAtleta = Object.assign({}, perfilAtleta, d); updateAuthUI(); mc('modalMinhaConta').classList.add('hidden'); window.toast('Perfil salvo!', 'ok'); }
+            catch (err) { console.log(err); window.toast('Não consegui salvar (' + ((err && (err.code || err.message)) || 'erro') + '). Verifique se as regras novas do Firestore foram publicadas.', 'erro'); }
+            mc('mcSalvar').disabled = false;
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+            usuarioAuth = user || null; perfilAtleta = null; isLogged = false;
+            if (user) {
+                try { const a = await getDoc(doc(db, 'admins', user.uid)); isLogged = a.exists(); } catch (e) { console.log('admins:', e); }
+                try { const p = await getDoc(doc(db, 'atletas', user.uid)); perfilAtleta = p.exists() ? p.data() : null; } catch (e) { console.log('atletas:', e); }
+            }
+            updateAuthUI();
+            if (isLogged) setTimeout(async () => { try { const s0 = await getDoc(histDoc(0)); if (!s0.exists()) await window.carregarHistoricoJogos(); } catch (e) { console.log('Resumo do histórico:', e); } }, 5000);
+        });
         btnNewTournament.addEventListener('click', () => { btnAbaCampeonatos.click(); createSection.style.display = 'block'; });
         document.getElementById('btnCancelCreate').addEventListener('click', () => { createSection.style.display = 'none'; form.reset(); });
 
