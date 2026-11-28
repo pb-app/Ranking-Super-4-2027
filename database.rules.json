@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "sistema_online": {
+      ".read": true,
+      "$sessao": {
+        ".write": true,
+        ".validate": "newData.val() === true"
+      }
+    }
+  }
+}

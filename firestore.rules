@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+
+    // Organizador = existe um documento admins/{uid} (criado pelo console do Firebase ou por outro organizador).
+    function organizador() {
+      return logado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Leitura pública (ranking, campeonatos, perfil público dos atletas).
+    // Escrita: só organizador, exceto as exceções abaixo.
+    match /{document=**} {
+      allow read: if true;
+      allow write: if organizador();
+    }
+
+    // Atleta edita somente o PRÓPRIO perfil, e só estes campos.
+    match /atletas/{uid} {
+      allow create, update: if logado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome', 'apelido', 'foto', 'criadoEm', 'atualizadoEm'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 60
+        && (!('apelido' in request.resource.data)
+            || (request.resource.data.apelido is string && request.resource.data.apelido.size() <= 30))
+        && (!('foto' in request.resource.data)
+            || (request.resource.data.foto is string && request.resource.data.foto.size() <= 60000));
+    }
+
+    // Visitante só pode somar +1 no contador de visitas.
+    match /sistema/estatisticas {
+      allow create: if request.resource.data.keys().hasOnly(['total'])
+                    && request.resource.data.total == 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['total'])
+                    && request.resource.data.total == resource.data.total + 1;
+    }
+  }
+}
